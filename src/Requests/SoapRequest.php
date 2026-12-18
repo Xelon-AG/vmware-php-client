@@ -36,7 +36,7 @@ trait SoapRequest
                     'SOAP REQUEST SUCCESS:'.
                     "\nSOAP method: ".$method.
                     $this->soapClient->__getLastRequest()
-                        ? "\nSOAP request start***".preg_replace('#<password>.+</password>#', '<password>*****</password>', $this->soapClient->__getLastRequest()).'***SOAP request end'
+                        ? "\nSOAP request start***".$this->maskSecrets($this->soapClient->__getLastRequest()).'***SOAP request end'
                         : ''
                 );
             }
@@ -135,7 +135,7 @@ trait SoapRequest
             "\nSOAP method: ".$method.
             (
                 $this->soapClient->__getLastRequest()
-                    ? "\nSOAP request start***".preg_replace('#<password>.+</password>#', '<password>*****</password>', $this->soapClient->__getLastRequest()).'***SOAP request end'
+                    ? "\nSOAP request start***".$this->maskSecrets($this->soapClient->__getLastRequest()).'***SOAP request end'
                     : ''
                 ).(
                 $this->soapClient->__getLastResponse()
@@ -147,6 +147,15 @@ trait SoapRequest
             Log::error($message);
             throw new \Exception($message);
         }
+    }
+
+    /**
+     * Hides the values that must never reach a log or an exception message: the guest
+     * credentials and the Windows product key a Sysprep customization carries.
+     */
+    private function maskSecrets(string $xml): string
+    {
+        return preg_replace('#<(password|productId)(\s[^>]*)?>.*?</\1>#s', '<$1$2>*****</$1>', $xml) ?? $xml;
     }
 
     /**
